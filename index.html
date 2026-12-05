@@ -696,12 +696,12 @@ body{font-size:16px}
       return;
     }
     const modele = freq === 'mensuel' ? P.stripe_mensuel : P.stripe_unique;
-    if (!modele) { dire('Paiement par carte : le lien Stripe de Parole et Vie reste à brancher (dernière étape avant la mise en ligne).'); return; }
+    if (!modele) { dire('Le don en ligne ouvre très bientôt. Merci de votre soutien.'); return; }
     ouvrir(lien(modele));
   });
   btnPaypal.addEventListener('click', () => {
     if (choix < 5) return;
-    if (!P.paypal) { dire('PayPal : le lien de don de Parole et Vie reste à brancher (dernière étape avant la mise en ligne).'); return; }
+    if (!P.paypal) { dire('Le don en ligne ouvre très bientôt. Merci de votre soutien.'); return; }
     ouvrir(lien(P.paypal));
   });
   rendre();
