@@ -616,7 +616,7 @@ body{font-size:16px}
         <button type="button" class="btn paypal" id="payer-paypal">Donner avec PayPal</button>
       </div>
       <p class="alerte" id="alerte" role="status"></p>
-      <p class="secu">Paiement sécurisé par Stripe ou PayPal, depuis n’importe quel pays. Vous recevez une confirmation par mail.</p>
+      <p class="secu">Paiement sécurisé par Stripe<span class="si-paypal"> ou PayPal</span>, depuis n’importe quel pays. Vous recevez une confirmation par mail.</p>
     </form>
   </div>
 </section>
@@ -628,7 +628,7 @@ body{font-size:16px}
     <div class="faq">
       <div><h3>Qui reçoit mon don ?</h3><p>L’association Parole et Vie, présidée par Yannis Gautier. Elle porte le programme METANOIA.</p></div>
       <div><h3>Que permet un don de 50 € ?</h3><p>Un livre imprimé sur place coûte 2,33 €. Un don de 50 € met 21 livres entre les mains de détenus.</p></div>
-      <div><h3>Je vis en Belgique, en Suisse ou en Afrique : puis-je donner ?</h3><p>Oui, par carte bancaire ou par PayPal, depuis n’importe quel pays.</p></div>
+      <div><h3>Je vis en Belgique, en Suisse ou en Afrique : puis-je donner ?</h3><p>Oui, par carte bancaire<span class="si-paypal"> ou par PayPal</span>, depuis n’importe quel pays.</p></div>
       <div><h3>Puis-je financer une partie précise ?</h3><p>Oui : le manuel du formateur, les formations en ligne, l’application, des livres ou une mission. Écrivez-nous et nous en parlons ensemble.</p></div>
       <div><h3>Et si l’objectif n’est pas atteint ?</h3><p>Chaque don sert METANOIA en 2027. Le bilan chiffré de décembre 2027 montrera ce que chaque poste a reçu.</p></div>
       <div><h3>Comment saurai-je ce que devient mon don ?</h3><p>Par un compte rendu après chaque mission, avec photos, et par le bilan chiffré de fin 2027.</p></div>
@@ -778,6 +778,16 @@ body{font-size:16px}
   const tog = document.getElementById('tog');
   const rempli = (v) => typeof v === 'string' ? !!v : !!(v && Object.values(v).some(Boolean));
   if (rempli(P.stripe_mensuel) || P.mode === 'api') tog.hidden = false;
+  /* sans lien PayPal : bouton et mentions PayPal cachés */
+  if (!P.paypal) { btnPaypal.style.display = 'none'; document.querySelectorAll('.si-paypal').forEach((x) => x.remove()); }
+  /* « Tous les mois » : seuls les montants qui ont un lien mensuel restent visibles */
+  const montantsMensuels = () => (P.stripe_mensuel && typeof P.stripe_mensuel === 'object') ? Object.keys(P.stripe_mensuel).filter((k) => P.stripe_mensuel[k]) : null;
+  const appliquerFreq = () => {
+    const mm = freq === 'mensuel' ? montantsMensuels() : null;
+    amts.forEach((x) => { x.style.display = (mm && !mm.includes(x.dataset.m)) ? 'none' : ''; });
+    autre.closest('label').style.display = mm ? 'none' : '';
+    if (mm && mm.length && !mm.includes(String(choix))) { const b = amts.find((x) => x.dataset.m === mm[0]); if (b) b.click(); }
+  };
   const dire = (t) => { alerte.textContent = t; alerte.classList.toggle('vue', !!t); };
   const rendre = () => {
     const ok = choix >= 5;
@@ -801,7 +811,7 @@ body{font-size:16px}
   });
   tog.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     tog.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    freq = b.dataset.freq; rendre();
+    freq = b.dataset.freq; appliquerFreq(); rendre();
   }));
   /* un lien Stripe par montant (stripe_montants), sinon le lien « montant libre » ; la provenance (QR ou page) part dans Stripe */
   const choisir = (v) => typeof v === 'string' ? v : ((v && v[String(choix)]) || '');
