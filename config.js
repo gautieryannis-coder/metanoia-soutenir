@@ -10,7 +10,7 @@ window.METANOIA_CONFIG = {
     mode: "liens",           // "liens" (liens de paiement Stripe / PayPal) ou "api" (adresse de serveur qui renvoie { url })
 
     /* Un lien de paiement Stripe par montant : le donateur arrive sur Stripe avec le bon montant. */
-    stripe_montants: { "30": "", "50": "", "100": "", "250": "", "500": "", "1000": "" },
+    stripe_montants: { "50": "", "100": "", "250": "", "500": "", "1000": "", "2000": "" },
     /* Lien Stripe « le client choisit le montant » : sert pour « Autre montant » (et pour tout montant sans lien). */
     stripe_unique: "",
     /* Don mensuel (facultatif) : un lien par montant, ou laisser vide pour cacher « Tous les mois ». */
