@@ -31,5 +31,5 @@ window.METANOIA_CONFIG = {
     api: ""
   },
 
-  contact: ""                // adresse mail pour les églises, entreprises, fondations
+  contact: "paroleetvie28150@gmail.com" // adresse mail pour les églises, entreprises, fondations
 };
