@@ -223,6 +223,8 @@ p{margin:0 0 1em;max-width:62ch}
 .autre{display:flex;align-items:center;gap:8px;grid-column:span 2;border-radius:12px;border:1.5px solid #CFC6B8;background:#fff;padding:0 14px}
 .autre input{width:100%;min-height:50px;border:0;background:transparent;font:600 17px "Inter Tight",sans-serif;color:var(--encre);outline:none}
 .autre:focus-within{border-color:var(--terre)}
+.astuce{margin:12px 0 0;font:600 15px/1.4 "Inter Tight",sans-serif;color:var(--terre)}
+.astuce:empty{display:none}
 .equiv{min-height:1.6em;margin:16px 0 18px;font-size:16px;color:var(--gris)}
 .equiv b{color:var(--encre)}
 .payer{display:grid;gap:10px}
@@ -615,6 +617,7 @@ body{font-size:16px}
         <button type="submit" class="btn" id="payer-carte">Donner 50 € par carte</button>
         <button type="button" class="btn paypal" id="payer-paypal">Donner avec PayPal</button>
       </div>
+      <p class="astuce" id="astuce" aria-live="polite"></p>
       <p class="alerte" id="alerte" role="status"></p>
       <p class="secu">Paiement sécurisé par Stripe<span class="si-paypal"> ou PayPal</span>, depuis n’importe quel pays. Vous recevez une confirmation par mail.</p>
     </form>
@@ -760,6 +763,25 @@ body{font-size:16px}
     lancer();
   });
 
+  /* « Je soutiens » et le QR (#don) : les images qui se chargent en route décalent la page ;
+     on recale sur le formulaire tant que l'écart persiste (arrêt dès que la personne fait défiler elle-même) */
+  const viserDon = () => {
+    const d = document.getElementById('don'); if (!d) return;
+    const marge = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    let essais = 0, halte = false;
+    const stop = () => { halte = true; };
+    window.addEventListener('wheel', stop, {once: true, passive: true});
+    window.addEventListener('touchmove', stop, {once: true, passive: true});
+    const verifier = () => {
+      if (halte) return;
+      const ecart = d.getBoundingClientRect().top - marge;
+      if (Math.abs(ecart) > 8 && essais++ < 8) { window.scrollBy({top: ecart, behavior: 'instant'}); setTimeout(verifier, 300); }
+    };
+    setTimeout(verifier, 700);
+  };
+  document.querySelectorAll('a[href="#don"]').forEach((a) => a.addEventListener('click', viserDon));
+  if (window.location.hash === '#don') { if (document.readyState === 'complete') viserDon(); else window.addEventListener('load', viserDon); }
+
   /* galerie du terrain */
   const gal = document.getElementById('galerie');
   const pas = (s) => { const f = gal.querySelector('figure'); gal.scrollBy({left: s * (f ? f.getBoundingClientRect().width + 16 : 300), behavior: 'smooth'}); };
@@ -775,6 +797,7 @@ body{font-size:16px}
   const btnCarte = document.getElementById('payer-carte');
   const btnPaypal = document.getElementById('payer-paypal');
   const alerte = document.getElementById('alerte');
+  const astuce = document.getElementById('astuce');
   const tog = document.getElementById('tog');
   const rempli = (v) => typeof v === 'string' ? !!v : !!(v && Object.values(v).some(Boolean));
   if (rempli(P.stripe_mensuel) || P.mode === 'api') tog.hidden = false;
@@ -800,6 +823,9 @@ body{font-size:16px}
     } else { equiv.textContent = 'Le don minimum est de 5 €.'; }
     btnCarte.textContent = ok ? 'Donner ' + euros(choix) + (freq === 'mensuel' ? ' par mois' : '') + ' par carte' : 'Donner par carte';
     btnCarte.disabled = !ok; btnPaypal.disabled = !ok;
+    /* montant libre : Stripe ne reçoit pas le montant, le donateur le tape à l'étape suivante */
+    const libre = ok && freq === 'unique' && P.mode !== 'api' && !choisir(P.stripe_montants) && !!P.stripe_unique;
+    astuce.textContent = libre ? 'À l’étape suivante, touchez le montant (le crayon) et indiquez ' + euros(choix) + '.' : '';
   };
   amts.forEach((b) => b.addEventListener('click', () => {
     amts.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
