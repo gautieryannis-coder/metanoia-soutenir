@@ -6,6 +6,8 @@
 <title>METANOIA · Soutenir</title>
 <meta name="description" content="Sortir de prison n’est pas être libre. METANOIA met un livre et un manuel entre les mains des aumôniers et des détenus. Objectif 2027 : 200 000 €.">
 <meta name="robots" content="noindex">
+<script>/* un lien ou le QR ouvre toujours la page EN HAUT, jamais directement sur le don (Yannis, 07/12 : « ça fait louper tout le début de la page ») */
+if (window.location.hash === '#don') history.replaceState(null, '', window.location.pathname + window.location.search);</script>
 <meta property="og:title" content="METANOIA · Sortir de prison n’est pas être libre">
 <meta property="og:description" content="Un livre et un manuel entre les mains des aumôniers et des détenus. Pour qu’un détenu devienne un disciple, puis un témoin.">
 <meta property="og:image" content="https://gautieryannis-coder.github.io/metanoia-soutenir/assets/img/film-affiche.jpg">
@@ -765,22 +767,30 @@ body{font-size:16px}
 
   /* « Je soutiens » et le QR (#don) : les images qui se chargent en route décalent la page ;
      on recale sur le formulaire tant que l'écart persiste (arrêt dès que la personne fait défiler elle-même) */
-  const viserDon = () => {
+  const viserDon = (ev) => {
     const d = document.getElementById('don'); if (!d) return;
+    if (ev) ev.preventDefault();
     const marge = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    let essais = 0, halte = false;
+    const ecart = () => d.getBoundingClientRect().top - marge;
+    const aller = (y) => window.scrollTo({top: window.scrollY + y, behavior: 'instant'});
+    const prochain = (f) => (document.hidden ? setTimeout(f, 16) : requestAnimationFrame(f));
+    const doux = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let halte = false, pas = 0, essais = 0, avant = performance.now();
     const stop = () => { halte = true; };
-    window.addEventListener('wheel', stop, {once: true, passive: true});
-    window.addEventListener('touchmove', stop, {once: true, passive: true});
-    const verifier = () => {
+    ['wheel', 'touchmove', 'mousedown', 'keydown'].forEach((t) => window.addEventListener(t, stop, {once: true, passive: true}));
+    /* défilement piloté ici et recalculé à chaque image : si les photos du dessus se chargent et poussent le formulaire, la cible suit */
+    const verifier = () => { if (halte || essais++ >= 8) return; const e = ecart(); if (Math.abs(e) > 8) aller(e); setTimeout(verifier, 400); };
+    const glisser = () => {
       if (halte) return;
-      const ecart = d.getBoundingClientRect().top - marge;
-      if (Math.abs(ecart) > 8 && essais++ < 8) { window.scrollBy({top: ecart, behavior: 'instant'}); setTimeout(verifier, 300); }
+      const e = ecart();
+      if (!doux || Math.abs(e) <= 2 || ++pas > 90) { aller(e); setTimeout(verifier, 400); return; }
+      const t = performance.now(), part = 1 - Math.pow(0.84, Math.min(t - avant, 500) / 16.7); avant = t;  /* même vitesse à 60 ou 120 images/s */
+      aller(Math.abs(e) < 12 ? e : e * part);
+      prochain(glisser);
     };
-    setTimeout(verifier, 700);
+    glisser();
   };
   document.querySelectorAll('a[href="#don"]').forEach((a) => a.addEventListener('click', viserDon));
-  if (window.location.hash === '#don') { if (document.readyState === 'complete') viserDon(); else window.addEventListener('load', viserDon); }
 
   /* galerie du terrain */
   const gal = document.getElementById('galerie');
